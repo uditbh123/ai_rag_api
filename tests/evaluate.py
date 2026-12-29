@@ -17,7 +17,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 import app  # noqa: E402
 
 QUESTIONS = json.loads((ROOT / "tests" / "questions.json").read_text(encoding="utf-8"))
-REFUSAL = "don't have enough information"
+REFUSALS = ["don't have enough information", "does not contain", "doesn't contain", "not mentioned"]
+# A model that repeats its instructions has not answered
+PROMPT_ECHO = "if the answer is not in"
 
 
 def squash(text):
@@ -40,8 +42,10 @@ def found_evidence(item):
 
 def answer_is_correct(item, answer):
     text = squash(answer).lower().replace("’", "'")
+    if PROMPT_ECHO in text:
+        return False
     if item["source"] is None:
-        return REFUSAL in text
+        return any(phrase in text for phrase in REFUSALS)
     # Whole words only, so that "pod" does not match "podman"
     return any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text) for word in item["accept"])
 

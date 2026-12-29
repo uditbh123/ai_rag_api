@@ -298,7 +298,7 @@ python tests/evaluate.py --answers    # also check the model's answers (needs Ol
 
 **Search finds the right passage for 14 of 16 questions.** It misses the default NodePort range and the ExternalName Service type.
 
-The GitHub check also asks TinyLlama every question and prints its score in the run summary. The check looks for expected words, so it is a rough measure.
+**TinyLlama then answers only about half of the 18 questions correctly** (9 in the first run). It often has the right passage and still gets the answer wrong, so the small model is the weak point, not the search. The GitHub check repeats this test and prints the score in the run summary. The check looks for expected words, so it is a rough measure.
 
 ---
 
