@@ -65,3 +65,14 @@ def test_search_quality_does_not_get_worse():
     """14 of 16 when this was written. Raise the number when search improves."""
     answerable = [q for q in evaluate.QUESTIONS if q["source"]]
     assert sum(map(evaluate.found_evidence, answerable)) >= 14
+
+
+def test_answer_check_does_not_count_lucky_matches():
+    unknown = {"source": None}
+    size = {"source": "configmaps.md", "accept": ["1 mib"]}
+    assert evaluate.answer_is_correct(size, "The limit is 1 MiB.")
+    assert not evaluate.answer_is_correct(size, "The limit is 11 MiB.")
+    assert evaluate.answer_is_correct(unknown, "I don\u2019t have enough information to answer that.")
+    assert not evaluate.answer_is_correct(
+        unknown, "If the answer is not in the context, say \"I don't have enough information\". It costs 3 euros."
+    )
