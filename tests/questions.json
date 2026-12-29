@@ -1,0 +1,20 @@
+[
+  {"question": "What does the name Kubernetes mean?", "source": "overview.md", "evidence": "meaning helmsman or pilot", "accept": ["helmsman", "pilot"]},
+  {"question": "Why is Kubernetes shortened to K8s?", "source": "overview.md", "evidence": "K8s as an abbreviation", "accept": ["eight letters", "8 letters"]},
+  {"question": "Does Kubernetes build my application from source code?", "source": "overview.md", "evidence": "does not build your application", "accept": ["does not build", "no,", "doesn't build"]},
+  {"question": "What is the smallest thing I can deploy in Kubernetes?", "source": "pods.md", "evidence": "smallest deployable units", "accept": ["pod"]},
+  {"question": "How do containers inside the same Pod talk to each other?", "source": "pods.md", "evidence": "communicate with one another using `localhost`", "accept": ["localhost"]},
+  {"question": "What is the maximum size of a ConfigMap?", "source": "configmaps.md", "evidence": "cannot exceed 1 MiB", "accept": ["1 mib", "1mib"]},
+  {"question": "Can I store passwords in a ConfigMap?", "source": "configmaps.md", "evidence": "does not provide secrecy or encryption", "accept": ["secret", "not provide secrecy"]},
+  {"question": "Can I undo making a ConfigMap immutable?", "source": "configmaps.md", "evidence": "_not_ possible to revert this change", "accept": ["not possible", "cannot", "can't", "no,"]},
+  {"question": "Are Kubernetes Secrets encrypted by default?", "source": "secrets.md", "evidence": "stored unencrypted", "accept": ["unencrypted", "not encrypted"]},
+  {"question": "How large can a single Secret be?", "source": "secrets.md", "evidence": "limited to 1MiB", "accept": ["1 mib", "1mib"]},
+  {"question": "Which Secret type should I use for a TLS certificate?", "source": "secrets.md", "evidence": "kubernetes.io/tls", "accept": ["kubernetes.io/tls"]},
+  {"question": "Which ports can a NodePort Service use by default?", "source": "services.md", "evidence": "30000-32767", "accept": ["30000"]},
+  {"question": "Which Service type maps to a DNS name instead of selecting Pods?", "source": "services.md", "evidence": "ExternalName", "accept": ["externalname"]},
+  {"question": "What is a headless Service?", "source": "services.md", "evidence": "headless Services", "accept": ["cluster ip", "clusterip", "load-balancing", "load balancing"]},
+  {"question": "Which namespaces does Kubernetes create at the start?", "source": "namespaces.md", "evidence": "starts with four initial namespaces", "accept": ["kube-system"]},
+  {"question": "Can namespaces be nested inside each other?", "source": "namespaces.md", "evidence": "cannot be nested", "accept": ["cannot be nested", "can not be nested", "not be nested", "no,"]},
+  {"question": "Who won the ice hockey world championship in 2022?", "source": null},
+  {"question": "How much does a tram ticket cost in Helsinki?", "source": null}
+]
