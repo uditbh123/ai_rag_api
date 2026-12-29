@@ -6,3 +6,6 @@ pydantic==2.7.1
 python-multipart==0.0.9
 python-dotenv==1.0.1
 PyMuPDF==1.27.2.2
+# ChromaDB 0.5.0 does not work with newer major versions of these
+numpy==1.26.4
+tokenizers==0.22.1

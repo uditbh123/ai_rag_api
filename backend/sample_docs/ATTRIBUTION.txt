@@ -1,0 +1,7 @@
+The .md files in this folder come from the Kubernetes documentation:
+https://github.com/kubernetes/website (commit 81debb72f289c738b6324427c7337265b8f4686d)
+
+Copyright The Kubernetes Authors. Licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: page settings, template tags, comments and link addresses were removed.

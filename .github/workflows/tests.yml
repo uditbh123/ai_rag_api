@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest tests
+
+  docker-and-answers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Ollama with TinyLlama
+        run: |
+          docker run --detach --name ollama --publish 11434:11434 ollama/ollama
+          curl --silent --fail --retry 30 --retry-all-errors --retry-delay 1 http://localhost:11434/api/version
+          docker exec ollama ollama pull tinyllama
+      - name: Build and start the API
+        run: |
+          docker build --tag rag-app .
+          docker run --detach --name rag --publish 8000:8000 --add-host host.docker.internal:host-gateway rag-app
+          curl --silent --fail --retry 30 --retry-all-errors --retry-delay 1 http://localhost:8000/health
+      - name: Ask the API a question
+        run: |
+          curl --silent --fail http://localhost:8000/query \
+            --header 'Content-Type: application/json' \
+            --data '{"question": "What is the maximum size of a ConfigMap?"}'
+      # Shows the model's score. It does not block a merge, because the
+      # answers change a little from run to run.
+      - name: Measure answer accuracy
+        shell: bash   # stops on errors inside the pipe
+        run: |
+          docker cp tests rag:/tests
+          docker exec rag sh -c 'mkdir -p /check && cp -r /tests /check/ && ln -s /app /check/backend && python /check/tests/evaluate.py --answers' | tee result.txt
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker logs rag

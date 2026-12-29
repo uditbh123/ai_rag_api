@@ -1,6 +1,6 @@
 # 🧠 AI RAG API
 
-> A full-stack, real-time Retrieval-Augmented Generation (RAG) system — built from scratch. Ask questions about your own documents, get accurate streaming answers. No hallucinations. No API costs. Runs 100% locally.
+> A full-stack, real-time Retrieval-Augmented Generation (RAG) system — built from scratch. Ask questions about your own documents, and get streaming answers with the source text shown. No API costs. Runs locally.
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat-square&logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.111-green?style=flat-square&logo=fastapi)
@@ -8,18 +8,18 @@
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector--db-orange?style=flat-square)
 ![Ollama](https://img.shields.io/badge/Ollama-TinyLlama-purple?style=flat-square)
 ![Docker](https://img.shields.io/badge/Docker-containerized-blue?style=flat-square&logo=docker)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-deployed-326CE5?style=flat-square&logo=kubernetes)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-manifests-326CE5?style=flat-square&logo=kubernetes)
 
 ---
 
 ## 📖 What is this project?
 
-Most AI chatbots make things up when they don't know the answer — this is called **hallucination**. RAG (Retrieval-Augmented Generation) fixes that by giving the AI access to a knowledge base *you* control. Before answering, it searches your documents for relevant context, then uses that context to generate a grounded, accurate answer.
+Most AI chatbots make things up when they don't know the answer — this is called **hallucination**. RAG (Retrieval-Augmented Generation) reduces that by giving the AI access to a knowledge base *you* control. Before answering, it searches your documents for relevant context, then uses that context to generate a grounded, accurate answer.
 
-This project is a complete, production-ready RAG system built from scratch — FastAPI backend, ChromaDB vector store, local LLM, and a React frontend that streams responses token by token just like ChatGPT:
+This is a learning project: a complete RAG system built from scratch — FastAPI backend, ChromaDB vector store, local LLM, and a React frontend that streams responses token by token just like ChatGPT:
 
 - Upload any document (`.txt`, `.md`, `.csv`, `.json`, `.py`) via drag & drop
-- It gets split into smart overlapping chunks and stored in a vector database
+- It gets split into overlapping chunks and stored in a vector database
 - Ask a question — the system finds the most semantically relevant chunks
 - A local LLM (TinyLlama via Ollama) generates an answer using only that context
 - The answer streams back **token by token** in real time via SSE
@@ -80,16 +80,16 @@ The React frontend has three areas that work together in real time:
 | Feature | Details |
 |---|---|
 | **Real-time streaming** | Tokens stream via Server-Sent Events (SSE) — no waiting for the full response |
-| **Smart chunking** | Documents split into 500-char overlapping chunks so no context is lost at boundaries |
+| **Smart chunking** | Documents split into 500-char overlapping chunks so sentences at a boundary are less likely to be cut |
 | **Deduplication** | Content-hashed chunk IDs mean re-ingesting a file never creates duplicates |
 | **Drag & drop upload** | Drop any supported file into the sidebar — chunked and indexed automatically |
 | **Source citations** | Every AI response shows exactly which document chunks were used |
 | **Document management** | Upload, list, and delete indexed documents directly from the UI |
 | **Health monitoring** | Status bar shows live backend health, model name, and chunk count |
 | **Privacy-first** | 100% local — no data sent to any external API |
-| **Zero hallucination** | LLM is instructed to answer only from retrieved context |
+| **Grounded answers** | The LLM is told to answer only from retrieved context. It can still be wrong, so accuracy is [measured](#-how-accurate-is-it) |
 | **Docker ready** | Single `docker build` packages the entire backend |
-| **Kubernetes deployed** | Manifests included for Minikube and production clusters |
+| **Kubernetes manifests** | One-replica setup for a local Minikube cluster |
 
 ---
 
@@ -102,6 +102,7 @@ AI_RAG_API/
 │   ├── app.py          # FastAPI app — all endpoints including SSE streaming
 │   ├── embed.py        # Chunking logic + ChromaDB ingestion (reusable module)
 │   ├── ingest.py       # Upload / delete / list API endpoints
+│   ├── sample_docs/    # Six Kubernetes documentation pages
 │   └── db/             # ChromaDB persistent storage (auto-created, git-ignored)
 │
 ├── frontend/
@@ -122,6 +123,7 @@ AI_RAG_API/
 │   ├── vite.config.js            # Proxy — forwards /api/* to FastAPI
 │   └── package.json
 │
+├── tests/              # API tests, test questions and accuracy check
 ├── .env                # Config: model name, chunk size, DB path (git-ignored)
 ├── .gitignore
 ├── requirements.txt    # All Python dependencies pinned
@@ -179,7 +181,7 @@ cd backend
 python embed.py
 ```
 
-This reads `k8s.txt`, splits it into overlapping chunks, and stores them in ChromaDB. Add your own files to the `files_to_ingest` list in `embed.py`, or upload them directly through the UI.
+This reads the six Kubernetes documentation pages in `backend/sample_docs/`, splits them into overlapping chunks, and stores them in ChromaDB. Add your own `.md` files to that folder, or upload documents through the UI. The sample pages are from the [Kubernetes documentation](https://kubernetes.io/docs/) (CC BY 4.0, see `ATTRIBUTION.txt`).
 
 ### 5. Start everything
 
@@ -263,7 +265,7 @@ Storing a 50-page document as one blob means the vector search retrieves everyth
 
 **Why overlap matters**
 
-Splitting at exactly character 500 might cut a sentence in half. The 50-character overlap means each chunk shares a small tail with the next one — no context is ever lost at a boundary.
+Splitting at exactly character 500 might cut a sentence in half. The 50-character overlap means each chunk shares a small tail with the next one, which makes this less likely.
 
 **Why cosine similarity**
 
@@ -279,7 +281,24 @@ All React state (messages, documents, health) lives at the root component and ge
 
 **Why content-hashed IDs for deduplication**
 
-Each chunk is stored with an ID derived from an MD5 hash of its content. Running `embed.py` twice on the same file produces the same IDs — ChromaDB's `upsert()` updates instead of duplicating. No stale data, no bloat.
+Each chunk is stored with an ID derived from an MD5 hash of its content. Running `embed.py` twice on the same file produces the same IDs — ChromaDB's `upsert()` updates instead of duplicating. If a file's text changes, delete the old document before uploading it again, because chunks of the old text are not removed automatically.
+
+---
+
+## 🎯 How accurate is it?
+
+`tests/questions.json` holds 16 questions that the sample documents answer and 2 that they don't.
+
+```bash
+pip install -r requirements-dev.txt
+pytest tests                          # API tests, no Ollama needed
+python tests/evaluate.py              # does search find the right passage?
+python tests/evaluate.py --answers    # also check the model's answers (needs Ollama)
+```
+
+**Search finds the right passage for 14 of 16 questions.** It misses the default NodePort range and the ExternalName Service type.
+
+The GitHub check also asks TinyLlama every question and prints its score in the run summary. The check looks for expected words, so it is a rough measure.
 
 ---
 
@@ -290,10 +309,10 @@ Each chunk is stored with an ID derived from an MD5 hash of its content. Running
 docker build -t rag-app .
 
 # Run (Ollama must be running on the host)
-docker run -p 8000:8000 rag-app
+docker run -p 8000:8000 --add-host host.docker.internal:host-gateway rag-app
 ```
 
-The Dockerfile runs `embed.py` at build time so the knowledge base is ready the moment the container starts. The container reaches Ollama on the host machine via `host.docker.internal:11434`.
+The Dockerfile runs `embed.py` at build time so the knowledge base is ready the moment the container starts. The container reaches Ollama on the host machine via `host.docker.internal:11434`. On Linux, start Ollama with `OLLAMA_HOST=0.0.0.0` so that the container can reach it.
 
 ---
 
@@ -305,7 +324,7 @@ kubectl apply -f service.yaml
 minikube service rag-app-service --url
 ```
 
-`deployment.yaml` defines pod scaling and resource limits. `service.yaml` exposes the API via NodePort so it is reachable from your local machine.
+`deployment.yaml` runs one replica from a locally built image. `service.yaml` exposes the API via NodePort so it is reachable from your local machine.
 
 ---
 
@@ -321,7 +340,7 @@ minikube service rag-app-service --url
 | State management | React hooks only | No Redux needed at this scale |
 | Config management | python-dotenv | Keeps secrets and settings out of source code |
 | Containerization | Docker | Reproducible environments across machines |
-| Orchestration | Kubernetes | Production-grade scaling and deployment |
+| Orchestration | Kubernetes | Practice running the API in a local cluster |
 
 ---
 
@@ -332,7 +351,7 @@ minikube service rag-app-service --url
 - ✅ **Phase 3** — Deploy on Kubernetes (Minikube)
 - ✅ **Phase 4** — React UI with real-time streaming, drag & drop upload, source citations
 - ⏳ **Phase 5** — Conversation history (multi-turn chat memory)
-- ⏳ **Phase 6** — CI/CD pipeline with GitHub Actions
+- ✅ **Phase 6** — Tests and Docker build with GitHub Actions
 - ⏳ **Phase 7** — Monitoring and dashboards with Grafana
 
 ---

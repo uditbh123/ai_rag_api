@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 # hashlib lets us create a unique fingerprint (hash) for each chunk of text
 # We use this to avoid storing the same chunk twice if we run the script again
 import hashlib
+import glob
 import fitz
 
 # CONFIG FROM .env
@@ -182,19 +183,12 @@ if __name__ == "__main__":
     print(f"Connected to ChromaDB at: {CHROMA_PATH}")
     print(f"Chunks before: {collection.count()}")
 
-    # List of files to ingest — add more here as needed
-    # Later, the UI's upload panel will call ingest_file() directly
-    files_to_ingest = [
-        "./k8s.txt",
-    ]
+    # Every .md file in sample_docs/ is ingested, so adding a document needs no code change
+    files_to_ingest = sorted(glob.glob(os.path.join(BASE_DIR, "sample_docs", "*.md")))
 
     results = []
     for filepath in files_to_ingest:
-        if os.path.exists(filepath):
-            result = ingest_file(filepath, collection)
-            results.append(result)
-        else:
-            print(f"WARNING: File not found: {filepath}")
+        results.append(ingest_file(filepath, collection))
 
     print(f"\nDone! Chunks after: {collection.count()}")
     print("\nSummary:")

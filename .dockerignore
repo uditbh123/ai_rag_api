@@ -1,24 +1,9 @@
-# Environments
-venv/
-.venv/
-env/
-
-# Databases
-db/
-
-# Python cache
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Git
 .git
-.gitignore
-
-# Docker
-Dockerfile
-.dockerignore
-
-# OS specific files
-.DS_Store
+.github
+frontend
+tests
+**/db/
+**/.env
+**/__pycache__/
+venv
+.venv
